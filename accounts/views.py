@@ -82,14 +82,48 @@ def signin_view(request):
         if user is not None:
             login(request, user)
             if not Profile.objects.filter(user=user).exists():
-                print('User does not have a profile.')
-            print('User has a profile.')
+                messages.info(request, 'Please create your profile.')
+                return redirect('auth:profile_create')
+            messages.success(request, 'Signed in successfully!')
+            return redirect('home')
         else:
             messages.error(request, 'Invalid email or password')
     return render(request, 'auth/signin.html')
 
 def profile_create_view(request):
-    pass
+    if not request.user.is_authenticated:
+        messages.error(request, 'Please sign in first.')
+        return redirect('auth:signin')
+
+    if Profile.objects.filter(user=request.user).exists():
+        messages.info(request, 'Profile already exists.')
+        return redirect('auth:profile_view')
+
+    if request.method == 'POST':
+        full_name = request.POST.get('full_name', '').strip()
+        bio = request.POST.get('bio', '').strip()
+        location = request.POST.get('location', '').strip()
+        profile_picture = request.FILES.get('profile_picture')
+
+        if not full_name:
+            messages.error(request, 'Full name is required.')
+            return render(request, 'auth/profile_create.html', {
+                'bio': bio,
+                'location': location,
+            })
+
+        profile = Profile.objects.create(
+            user=request.user,
+            full_name=full_name,
+            bio=bio,
+            location=location,
+            profile_picture=profile_picture
+        )
+        profile.save()
+        messages.success(request, 'Profile created successfully!')
+        return redirect('auth:profile_create')
+
+    return render(request, 'auth/profile_view.html')
 def profile_view(request):
     if not request.user.is_authenticated:
         messages.error(request, 'Please sign in first.')

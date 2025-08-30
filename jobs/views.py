@@ -10,7 +10,16 @@ from .models import Job, JobApplicant
 # Create your views here.
 
 class JobCreateView(CreateView):
-    pass
+    form_class = JobForm
+    template_name = 'jobs/job_create.html'
+    success_url = reverse_lazy('jobs:job_list_view')
+
+    def form_valid(self, form):
+        user = self.request.user
+        if not user.is_authenticated:
+            return render(self.request, 'auth/401.html', status=401)
+        form.instance.posted_by = user
+        return super().form_valid(form)
 def job_list_view(request):
     jobs = Job.objects.all()
     query = request.GET.get('q', None)

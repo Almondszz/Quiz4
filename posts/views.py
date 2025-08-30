@@ -15,18 +15,27 @@ class PostListView(ListView):
         if not request.user.is_authenticated:
             return redirect('auth:signin')
         return super().dispatch(request, *args, **kwargs)
-    
+
     
     
 class PostDetailSlugView(DetailView):
     queryset = Post.objects.all()
     template_name = 'posts/post_detail.html'
-    
+    context_object_name = 'post'
+    slug_field = 'slug'
+    slug_url_kwarg = 'slug'
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset)
+        if obj is None:
+            raise Http404("Post not found.")
+        return obj
+
 class PostDeleteView(DeleteView):
     model = Post
     template_name = 'posts/post_confirm_delete.html'
-    success_url = 'posts:post-list'
-    
+    success_url = reverse_lazy('posts:post-list')
+
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
         if obj.user != self.request.user:
@@ -34,7 +43,9 @@ class PostDeleteView(DeleteView):
         return obj
     
 class PostUpdateView(LoginRequiredMixin, UpdateView):
-
+    form_class = PostForm
+    template_name = 'posts/post_update.html'
+    queryset = Post.objects.all()
     
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
